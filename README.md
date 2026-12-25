@@ -2,6 +2,8 @@
 
 小米平板 9 Pro Max（yingtian）的快捷设置磁贴：**不用拔插 USB-C，点一下重新进入 DP-in 显示模式**。
 
+[下载 APK](https://github.com/leezoneline/DpinTile/releases/latest) · [源码](https://github.com/leezoneline/DpinTile)
+
 ![控制中心里的 DP-In 磁贴](docs/qs-tile.png)
 
 ![应用界面](docs/app.png)
