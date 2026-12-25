@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DP-In Tile</string>
+    <string name="tile_label">DP-In</string>
+    <string name="tile_working">Entering…</string>
+    <string name="tile_failed">DP-In failed</string>
+    <string name="main_title">DP-In Tile</string>
+    <string name="main_subtitle">Re-enter DP-in without unplugging USB-C</string>
+    <string name="main_desc">Tap the “DP-In” Quick Settings tile or the button below to re-enter DP-in display mode without replugging USB-C.\n\nFor Xiaomi Pad 9 Pro Max (yingtian). Requires root (KernelSU).</string>
+    <string name="main_enter">Enter DP-in now</string>
+    <string name="main_status_ready">Ready.</string>
+    <string name="main_working">Triggering…</string>
+    <string name="main_ok">DP-in triggered</string>
+    <string name="main_fail">Trigger failed: check root access and that a DP source is still connected over USB-C</string>
+    <string name="main_tile_hint">No tile in the control center? Pull it down → Edit tiles → add “DP-In”.</string>
+    <string name="main_note">Requires USB-C still connected with the source outputting DP, and the tablet unlocked. Exiting DP-in turns the screen off; wake the tablet before triggering again.</string>
+    <string name="version_fmt">Version %1$s (%2$d)</string>
+</resources>
