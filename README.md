@@ -19,7 +19,7 @@
 
 1. 在 KernelSU 管理器 →「超级用户」里给「DP-In 磁贴」（`com.iris.dpintile`）授予 root（授权前 `su` 会返回 EACCES，磁贴显示「DP-In 失败」；找不到条目时先打开一次应用或点一次磁贴，再回 KernelSU 管理器查看）。**更新 APK 后 KernelSU 会收回 root，需要重新打开这个开关。**
 2. 下拉控制中心，点「DP-In」磁贴；或打开应用点「立即进入 DP-in」。
-3. 磁贴先显示「进入中…」，成功后恢复为「DP-In」，平板进入原厂全屏 DP-in（`DisplayModeActivity`）。从点击到出画面约 8–10 秒；脚本本身约 3 秒内完成触发。
+3. 磁贴先显示「进入中…」，**等到 DP-in 预览真正启动**（新的 `Preview started` 日志，或 Camera 5 流已配置且产生帧）后才恢复为「DP-In」并提示成功；失败会显示「DP-In 失败」。通常约 8–10 秒，重启后的首次触发可能需要等待 30–40 秒。
 
 如果控制中心没有磁贴：下拉控制中心 → 编辑磁贴 → 添加「DP-In」；或者执行：
 
@@ -30,8 +30,8 @@ adb shell cmd statusbar add-tile com.iris.dpintile/.DpinTileService
 安装 APK（HyperOS 可能拦截普通 `adb install`，返回 `INSTALL_FAILED_USER_RESTRICTED`）：
 
 ```sh
-adb push DpinTile-1.0.0.apk /data/local/tmp/
-adb shell su -c "pm install -r /data/local/tmp/DpinTile-1.0.0.apk"
+adb push DpinTile-1.0.1.apk /data/local/tmp/
+adb shell su -c "pm install -r /data/local/tmp/DpinTile-1.0.1.apk"
 ```
 
 ## 原理
@@ -43,7 +43,7 @@ DP-in 的原厂入口是 `com.milink.service`（MiLinkOS4）里的 `UsbBroadcast
 1. 发送状态 `0`（模拟拔出）——清掉应用内的去重状态，并在应用原本处于 Running 时打开 5000ms 的 quick-reconnect 窗口；
 2. 等 1 秒后发送状态 `1`（模拟插入）。如果应用刚退出过，会命中 `Quick reconnect detected, auto-entering display mode` 直接进入；
 3. 若 2 秒后 `dumpsys input` 的 `mDpInMonitorMode` 仍不是 `true`（比如应用本来就不在 Running），用 `pm list packages -U` 查出 `com.milink.service` 的 uid，以该 uid 发送应用内部的 `com.milink.service.notification.enter_monitor` 广播——等价于点了原厂通知里的“进入”；
-4. 最后再次检查 `mDpInMonitorMode=true` 作为退出码（磁贴成功/失败据此显示）。
+4. 成功后不再只看 `mDpInMonitorMode=true`：脚本记录触发前的 `Preview started` 日志时间戳，触发后等待一条新的 `Preview started`（最长 30 秒）；若日志未出现，再用 `dumpsys media.camera` 检查 Camera 5 是否已有 `3408 x 2272` 流且 `Frames produced` 大于 0。两者任一满足才返回成功，否则返回失败。
 
 这套流程不修改系统文件、不 hook 任何进程，只复用原厂已经暴露的广播入口，因此退出/重启后无需常驻服务。
 
@@ -54,6 +54,7 @@ DP-in 的原厂入口是 `com.milink.service`（MiLinkOS4）里的 `UsbBroadcast
 - 锁屏时原厂流程会把动作延后到解锁；退出 DP-in 后系统会关闭屏幕，下次触发前需先唤醒并解锁。
 - 触发依赖 USB-C 链路仍处于 DP Alt Mode 且源端仍在输出 DP；若源端已停止输出，需要源端重协商或物理重插。
 - 首次进入后若源端断开，原厂行为会退出 DP-in；无信号界面可能无法自动恢复。
+- 重启后 Camera provider / displayfeature 可能尚未就绪：本版本会等到新的预览启动或 Camera 5 流有帧才报成功；若 30 秒内未出现则报失败，稍等后重试磁贴即可。
 
 ## 构建
 
@@ -87,4 +88,4 @@ DP-in 的原厂入口是 `com.milink.service`（MiLinkOS4）里的 `UsbBroadcast
 
 ## English
 
-**DpinTile** is a Quick Settings tile for the Xiaomi Pad 9 Pro Max (`yingtian`) that re-enters DP-in without unplugging USB-C. It needs root (tested with KernelSU) and a USB-C DP source that is still linked in DP Alt Mode. Tap the tile or the button in the app; the tile fakes one DP-in state change (0 then 1) and, if needed, sends the MiLink enter-monitor broadcast from `com.milink.service`'s own uid. No system files are modified and no process is hooked. Tested on HyperOS `OS4.0.100.1.XBMCNXM` (Android 17). Build with `gradlew assembleRelease` (JDK 17, Android SDK 34). Licensed under MIT.
+**DpinTile** is a Quick Settings tile for the Xiaomi Pad 9 Pro Max (`yingtian`) that re-enters DP-in without unplugging USB-C. It needs root (tested with KernelSU) and a USB-C DP source that is still linked in DP Alt Mode. Tap the tile or the button in the app; the tile fakes one DP-in state change (0 then 1) and, if needed, sends the MiLink enter-monitor broadcast from `com.milink.service`'s own uid. Success is only reported after a fresh `Preview started` log or an active Camera 5 stream with frames; `mDpInMonitorMode=true` alone is not enough. No system files are modified and no process is hooked. Tested on HyperOS `OS4.0.100.1.XBMCNXM` (Android 17). Build with `gradlew assembleRelease` (JDK 17, Android SDK 34). Licensed under MIT.

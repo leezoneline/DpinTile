@@ -9,10 +9,10 @@
     <string name="main_desc">点击控制中心里的「DP-In」磁贴或下面的按钮，即可在不拔插 USB-C 的情况下重新进入 DP-in。\n\n适用于小米平板 9 Pro Max（yingtian）。需要 root（KernelSU）。</string>
     <string name="main_enter">立即进入 DP-in</string>
     <string name="main_status_ready">就绪。</string>
-    <string name="main_working">触发中…</string>
-    <string name="main_ok">已触发 DP-in</string>
-    <string name="main_fail">触发失败：请确认已授予 root，且 USB-C 仍连接 DP 信号源</string>
+    <string name="main_working">等待 DP-in 画面…</string>
+    <string name="main_ok">DP-in 预览已启动</string>
+    <string name="main_fail">触发失败：DP-in 预览未启动（检查 root/USB-C DP 后重试）</string>
     <string name="main_tile_hint">如果控制中心没有磁贴：下拉控制中心 → 编辑磁贴 → 添加「DP-In」。</string>
-    <string name="main_note">前提：USB-C 保持连接且源端仍在输出 DP；平板已解锁。退出 DP-in 后屏幕会被系统关闭，再次触发前请先唤醒。</string>
+    <string name="main_note">前提：USB-C 保持连接且源端仍在输出 DP；平板已解锁。程序会等到 DP-in 预览启动后才提示成功。退出 DP-in 后屏幕会被系统关闭，再次触发前请先唤醒。</string>
     <string name="version_fmt">版本 %1$s（%2$d）</string>
 </resources>

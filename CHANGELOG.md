@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 — 2026-12-26
+
+- Trigger success now requires a fresh `Preview started` log or an active Camera 5 stream with frames; `mDpInMonitorMode=true` alone is no longer enough.
+- Waits up to 30 seconds (plus a camera-state fallback) for DP-in preview readiness after reboot, avoiding false success/black screen when Camera provider or displayfeature is not ready.
+- Updated UI status strings and README for the stricter success check.
+
 ## 1.0.0 — 2026-12-26
 
 - First public release.
