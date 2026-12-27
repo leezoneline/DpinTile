@@ -30,8 +30,8 @@ adb shell cmd statusbar add-tile com.iris.dpintile/.DpinTileService
 安装 APK（HyperOS 可能拦截普通 `adb install`，返回 `INSTALL_FAILED_USER_RESTRICTED`）：
 
 ```sh
-adb push DpinTile-1.0.1.apk /data/local/tmp/
-adb shell su -c "pm install -r /data/local/tmp/DpinTile-1.0.1.apk"
+adb push DpinTile-1.0.2.apk /data/local/tmp/
+adb shell su -c "pm install -r /data/local/tmp/DpinTile-1.0.2.apk"
 ```
 
 ## 原理

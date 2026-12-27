@@ -1,15 +1,12 @@
 package com.iris.dpintile;
 
 import android.graphics.drawable.Icon;
-import android.os.Handler;
-import android.os.Looper;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
-import android.util.Log;
 import android.widget.Toast;
 
 /** Quick Settings tile that re-enters DP-in without replugging USB-C. */
-public final class DpinTileService extends TileService {
+public final class DpinTileService extends TileService implements Shell.Listener {
     static final String TAG = "DpinTile";
 
     /**
@@ -53,35 +50,35 @@ public final class DpinTileService extends TileService {
         "echo \"dpintile trigger ok=$ok\"\n" +
         "[ $ok -eq 1 ]\n";
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private boolean working;
-
-    @Override
-    public void onStartListening() {
+    @Override public void onStartListening() {
         super.onStartListening();
-        if (!working) updateTile(getString(R.string.tile_label), Tile.STATE_INACTIVE);
+        if (Shell.join(this)) showWorking();
+        else updateTile(getString(R.string.tile_label), Tile.STATE_INACTIVE);
     }
 
-    @Override
-    public void onClick() {
-        super.onClick();
-        if (working) return;
-        working = true;
+    private void showWorking() {
         updateTile(getString(R.string.tile_working), Tile.STATE_UNAVAILABLE);
-        new Thread(() -> {
-            final boolean ok = Shell.trigger();
-            handler.post(() -> {
-                working = false;
-                updateTile(ok ? getString(R.string.tile_label) : getString(R.string.tile_failed),
-                        ok ? Tile.STATE_INACTIVE : Tile.STATE_UNAVAILABLE);
-                Toast.makeText(getApplicationContext(), ok ? R.string.main_ok : R.string.main_fail, Toast.LENGTH_SHORT).show();
-            });
-        }, "dpin-trigger-tile").start();
+    }
+
+    @Override public void onClick() {
+        super.onClick();
+        showWorking();
+        Shell.start(this);
+    }
+
+    @Override public void onDestroy() {
+        Shell.detach(this);
+        super.onDestroy();
+    }
+
+    @Override public void finished(boolean ok) {
+        updateTile(getString(ok ? R.string.tile_label : R.string.tile_failed), Tile.STATE_INACTIVE);
+        Toast.makeText(getApplicationContext(), ok ? R.string.main_ok : R.string.main_fail, Toast.LENGTH_SHORT).show();
     }
 
     private void updateTile(String label, int state) {
         Tile tile = getQsTile();
-        if (tile == null) return;
+        if (tile == null || (tile.getState() == state && label.contentEquals(String.valueOf(tile.getLabel())))) return;
         tile.setLabel(label);
         tile.setIcon(Icon.createWithResource(this, R.drawable.ic_tile));
         tile.setState(state);

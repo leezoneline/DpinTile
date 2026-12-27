@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 — 2026-12-27
+
+- Share one trigger across UI and tile, detach destroyed listeners, bound shell execution and skip redundant tile updates.
+
 ## 1.0.1 — 2026-12-26
 
 - Trigger success now requires a fresh `Preview started` log or an active Camera 5 stream with frames; `mDpInMonitorMode=true` alone is no longer enough.

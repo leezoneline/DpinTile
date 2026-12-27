@@ -12,7 +12,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-public final class MainActivity extends Activity {
+public final class MainActivity extends Activity implements Shell.Listener {
     private Button enterButton;
     private TextView statusView;
 
@@ -52,6 +52,7 @@ public final class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(scroll);
+        if (Shell.join(this)) trigger();
     }
 
     private TextView textView(int resId, float sizeSp, boolean bold) {
@@ -83,13 +84,18 @@ public final class MainActivity extends Activity {
     private void trigger() {
         enterButton.setEnabled(false);
         statusView.setText(R.string.main_working);
-        new Thread(() -> {
-            final boolean ok = Shell.trigger();
-            runOnUiThread(() -> {
-                enterButton.setEnabled(true);
-                statusView.setText(ok ? R.string.main_ok : R.string.main_fail);
-                Toast.makeText(this, ok ? R.string.main_ok : R.string.main_fail, Toast.LENGTH_SHORT).show();
-            });
-        }, "dpin-trigger-ui").start();
+        Shell.start(this);
+    }
+
+    @Override public void onDestroy() {
+        Shell.detach(this);
+        super.onDestroy();
+    }
+
+    @Override public void finished(boolean ok) {
+        if (isFinishing() || isDestroyed()) return;
+        enterButton.setEnabled(true);
+        statusView.setText(ok ? R.string.main_ok : R.string.main_fail);
+        Toast.makeText(this, statusView.getText(), Toast.LENGTH_SHORT).show();
     }
 }
