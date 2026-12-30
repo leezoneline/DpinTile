@@ -13,13 +13,20 @@
 - 小米平板 9 Pro Max（M367FC / `yingtian`）
 - 实测环境：HyperOS `OS4.0.100.1.XBMCNXM`（Android 17）、KernelSU；其他系统版本或机型未验证
 - 需要 root（应用通过 `su` 执行触发脚本）
-- USB-C 仍连接 DP 信号源、链路仍在 DP Alt Mode；平板处于解锁状态
+- USB-C 连接 DP 信号源，平板已解锁。1.0.3 脚本在 OS4.0.100.3.XBMCNXM 上验证，其他版本的驱动节点可能不同。
 
 ## 用法
 
 1. 在 KernelSU 管理器 →「超级用户」里给「DP-In 磁贴」（`com.iris.dpintile`）授予 root（授权前 `su` 会返回 EACCES，磁贴显示「DP-In 失败」；找不到条目时先打开一次应用或点一次磁贴，再回 KernelSU 管理器查看）。**更新 APK 后 KernelSU 会收回 root，需要重新打开这个开关。**
 2. 下拉控制中心，点「DP-In」磁贴；或打开应用点「立即进入 DP-in」。
-3. 磁贴先显示「进入中…」，**等到 DP-in 预览真正启动**（新的 `Preview started` 日志，或 Camera 5 流已配置且产生帧）后才恢复为「DP-In」并提示成功；失败会显示「DP-In 失败」。通常约 8–10 秒，重启后的首次触发可能需要等待 30–40 秒。
+3. 磁贴显示「进入中…」，等 MiLink 的 Camera 5 连续出帧后提示成功。
+4. 用原厂方式退出。应用启动的会话会在退出后请求 USB PD 重新协商，让电脑移除扩展屏。**USB 数据和供电会短暂中断，请勿在传输文件时使用。**
+
+调试版包名为 `com.iris.dpintile.debug`，与正式版并存。请单独授权，首次测试可直接从调试版应用进入。
+
+### 有信号但黑屏
+
+先检查源端是否启用扩展屏。若持续无画面，退出 DP-in 并保存所有应用的工作，在应用内点「黑屏修复…」，确认后会依次重启小米显示服务和 Android zygote。所有应用将关闭，不会重启内核。解锁后重新进入。仅在本机测试中确认 root 保留，其他环境未验证。磁贴和超时处理均不会执行这项操作。
 
 如果控制中心没有磁贴：下拉控制中心 → 编辑磁贴 → 添加「DP-In」；或者执行：
 
@@ -30,32 +37,23 @@ adb shell cmd statusbar add-tile com.iris.dpintile/.DpinTileService
 安装 APK（HyperOS 可能拦截普通 `adb install`，返回 `INSTALL_FAILED_USER_RESTRICTED`）：
 
 ```sh
-adb push DpinTile-1.0.2.apk /data/local/tmp/
-adb shell su -c "pm install -r /data/local/tmp/DpinTile-1.0.2.apk"
+adb push DpinTile-1.0.3.apk /data/local/tmp/
+adb shell su -c "pm install -r /data/local/tmp/DpinTile-1.0.3.apk"
 ```
 
 ## 原理
 
-DP-in 的原厂入口是 `com.milink.service`（MiLinkOS4）里的 `UsbBroadcastReceiver`。系统本来在热插拔时发送 `miui.intent.action.ACTION_USB_DP_IN_STATE_CHANGED`（extra：`miui.intent.extra.EXTRA_USB_DP_IN_STATE`，1=插入，0=拔出），而只要 USB-C 还保持 DP Alt Mode，视频链路其实没有断——断的只是应用状态机。
-
-本应用在 root 下按下面顺序执行（`DpinTileService.TRIGGER`）：
-
-1. 发送状态 `0`（模拟拔出）——清掉应用内的去重状态，并在应用原本处于 Running 时打开 5000ms 的 quick-reconnect 窗口；
-2. 等 1 秒后发送状态 `1`（模拟插入）。如果应用刚退出过，会命中 `Quick reconnect detected, auto-entering display mode` 直接进入；
-3. 若 2 秒后 `dumpsys input` 的 `mDpInMonitorMode` 仍不是 `true`（比如应用本来就不在 Running），用 `pm list packages -U` 查出 `com.milink.service` 的 uid，以该 uid 发送应用内部的 `com.milink.service.notification.enter_monitor` 广播——等价于点了原厂通知里的“进入”；
-4. 成功后不再只看 `mDpInMonitorMode=true`：脚本记录触发前的 `Preview started` 日志时间戳，触发后等待一条新的 `Preview started`（最长 30 秒）；若日志未出现，再用 `dumpsys media.camera` 检查 Camera 5 是否已有 `3408 x 2272` 流且 `Frames produced` 大于 0。两者任一满足才返回成功，否则返回失败。
-
-这套流程不修改系统文件、不 hook 任何进程，只复用原厂已经暴露的广播入口，因此退出/重启后无需常驻服务。
+- `res/raw/trigger.sh` 通过 MiLink 插拔广播和必要时的 enter_monitor 广播进入。已在显示模式时跳过广播。只统计 Camera 5 动态区段内 com.milink.service 的帧数，连续两次正数递增才成功。
+- `res/raw/watch.sh` 通过独立 shell 跟踪本次会话。两次确认退出后，核对机型、DP 输入状态、受电角色及驱动命令列表，再向 type_c_port0 请求一次 PD Hard Reset。不持续修改端口角色。拔线或退出后脚本结束。从原厂通知直接进入的会话不受管理。
+- `res/raw/recover.sh` 只在用户确认后执行。实测黑屏时 displaycount 收到视频参数，但系统未记录 notifyDpInCallback，Camera 5 保持 UNCONFIGURED。依次重启显示服务和 zygote 后回调及出帧恢复。单独重启显示服务未奏效。
 
 ## 已知限制
 
 - 仅针对 HyperOS 4 的 MiLinkOS4 行为（`com.milink.service`、上述 action 与 `enter_monitor` 广播）；米联升级后可能失效。
 - 需要手动在 KernelSU 管理器授予 root（未授权时 `su` 直接 EACCES，应用自己拉不起授权弹窗）；每次更新 APK 后要重新授权。
 - 锁屏时原厂流程会把动作延后到解锁；退出 DP-in 后系统会关闭屏幕，下次触发前需先唤醒并解锁。
-- 触发依赖 USB-C 链路仍处于 DP Alt Mode 且源端仍在输出 DP；若源端已停止输出，需要源端重协商或物理重插。
-- 首次进入后若源端断开，原厂行为会退出 DP-in；无信号界面可能无法自动恢复。
-- 重启后 Camera provider / displayfeature 可能尚未就绪：本版本会等到新的预览启动或 Camera 5 流有帧才报成功；若 30 秒内未出现则报失败，稍等后重试磁贴即可。
-
+- 退出后的 PD 重新协商可能使源端重新枚举设备，无法保证所有主机都保持退出 Alt Mode。\n- 首次进入后若源端断开，原厂行为会退出 DP-in；无信号界面可能无法自动恢复。
+- 可通过 adb logcat -s DpinTile 查看出帧和重协商记录。后台脚本若被系统终止，将无法自动处理退出。\n
 ## 构建
 
 要求：JDK 17、Android SDK（platform 34、build-tools 34.0.0）。

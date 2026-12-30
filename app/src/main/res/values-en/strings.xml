@@ -10,9 +10,16 @@
     <string name="main_enter">Enter DP-in now</string>
     <string name="main_status_ready">Ready.</string>
     <string name="main_working">Triggering…</string>
-    <string name="main_ok">DP-in triggered</string>
+    <string name="main_ok">DP-in preview is streaming</string>
     <string name="main_fail">Trigger failed: check root access and that a DP source is still connected over USB-C</string>
     <string name="main_tile_hint">No tile in the control center? Pull it down → Edit tiles → add “DP-In”.</string>
-    <string name="main_note">Requires USB-C still connected with the source outputting DP, and the tablet unlocked. Exiting DP-in turns the screen off; wake the tablet before triggering again.</string>
+    <string name="main_note">Use an unlocked tablet with a DP source. Exiting a session started here resets USB PD and may interrupt USB transfers. Save files first.</string>
+    <string name="no_frames">No live frames. Exit DP-in and check the source. If black persists, open the app for recovery.</string>
+    <string name="recover">Recover black screen…</string>
+    <string name="confirm_title">Restart Android?</string>
+    <string name="confirm_body">Exit DP-in and save work first. This restarts Xiaomi’s display service and Android (zygote). Apps will close and unsaved changes may be lost. Unlock and tap DP-In again afterwards. The kernel will not restart.</string>
+    <string name="confirm_reboot">Restart Android</string>
+    <string name="restarting">Restart requested…</string>
+    <string name="recovery_failed">Recovery unavailable. Exit DP-in and check root and display service status.</string>
     <string name="version_fmt">Version %1$s (%2$d)</string>
 </resources>

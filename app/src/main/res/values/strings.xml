@@ -13,6 +13,13 @@
     <string name="main_ok">DP-in 预览已启动</string>
     <string name="main_fail">触发失败：DP-in 预览未启动（检查 root/USB-C DP 后重试）</string>
     <string name="main_tile_hint">如果控制中心没有磁贴：下拉控制中心 → 编辑磁贴 → 添加「DP-In」。</string>
-    <string name="main_note">前提：USB-C 保持连接且源端仍在输出 DP；平板已解锁。程序会等到 DP-in 预览启动后才提示成功。退出 DP-in 后屏幕会被系统关闭，再次触发前请先唤醒。</string>
+    <string name="main_note">请解锁平板并连接 DP 信号源。从这里进入后，退出时会重新协商 USB PD，可能中断 USB 传输，请先保存文件。</string>
+    <string name="no_frames">未检测到连续画面。请退出 DP-in 并检查信号源。持续黑屏可打开应用修复。</string>
+    <string name="recover">黑屏修复…</string>
+    <string name="confirm_title">确认软重启 Android？</string>
+    <string name="confirm_body">请先退出 DP-in 并保存工作。将重启小米显示服务和 Android（zygote），所有应用会关闭，未保存的数据可能丢失。不会重启内核。完成后解锁平板，再点 DP-In。</string>
+    <string name="confirm_reboot">确认软重启</string>
+    <string name="restarting">正在请求软重启…</string>
+    <string name="recovery_failed">无法执行修复，请先退出 DP-in，检查 root 和显示服务状态。</string>
     <string name="version_fmt">版本 %1$s（%2$d）</string>
 </resources>
